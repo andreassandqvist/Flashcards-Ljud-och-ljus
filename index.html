@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards Ljud och ljus</title>
+<style>
+  :root{
+    --bg: #FFFFFF;
+    --bg-2: #F2F3F1;
+    --panel: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-2: #F7F8F6;
+    --text: #23281F;
+    --text-muted: #6E7568;
+    --border: rgba(35,40,31,0.10);
+    --border-strong: rgba(35,40,31,0.20);
+    --red: #E53935;
+    --amber: #FBC02D;
+    --green: #43A047;
+    --shadow: 0 16px 34px -18px rgba(35,40,31,0.20);
+    --font-display: Calibri, Candara, 'Segoe UI', Optima, sans-serif;
+    --font-body: Calibri, Candara, 'Segoe UI', Optima, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  body{
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(67,160,71,0.05), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(30,136,229,0.05), transparent 45%);
+  }
+
+  .wrap{
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 20px 80px;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    margin-bottom: 24px;
+  }
+
+  .eyebrow{
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin: 0 0 6px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 32px;
+    margin: 0 0 8px;
+    letter-spacing: 0.01em;
+  }
+
+  .intro-row{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .subtitle{
+    color: var(--text-muted);
+    font-size: 14px;
+    max-width: 460px;
+  }
+
+  .reset-btn{
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    padding: 9px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .reset-btn:hover{ color: var(--text); border-color: var(--text-muted); }
+
+  /* ---------- category / filter tabs ---------- */
+  .tabs{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 2px 4px;
+    margin: 20px 0 18px;
+  }
+
+  .tab{
+    --tab-color: #888;
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .tab:hover{ border-color: var(--tab-color); color: var(--text); }
+  .tab.active{
+    background: var(--tab-color);
+    border-color: var(--tab-color);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .tab .swatch{
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--tab-color);
+    flex-shrink: 0;
+  }
+  .tab.active .swatch{ background: rgba(255,255,255,0.65); }
+  .tab .count{ font-size: 11px; opacity: .75; }
+
+  /* ---------- focus filter (öva på osäkra/ganska säkra) ---------- */
+  .focus-row{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .focus-label{
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-right: 2px;
+  }
+  .focus-chip{
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 100px;
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .focus-chip[data-status="osaker"]{ border: 1.5px solid var(--red); color: var(--red); }
+  .focus-chip[data-status="ganska"]{ border: 1.5px solid var(--amber); color: #8A6D00; }
+  .focus-chip[data-status="osaker"]:hover{ background: rgba(229,57,53,0.08); }
+  .focus-chip[data-status="ganska"]:hover{ background: rgba(251,192,45,0.12); }
+  .focus-chip[data-status="osaker"].active{ background: var(--red); color: #FFFFFF; }
+  .focus-chip[data-status="ganska"].active{ background: var(--amber); color: #3A2F00; }
+
+  .focus-clear{
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 7px 4px;
+    display: none;
+  }
+  .focus-clear.show{ display: inline; }
+
+  /* ---------- stats ---------- */
+  .stats{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 22px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-bar-header{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .stat-bar-header strong{ color: var(--text); font-weight: 700; }
+
+  .stat-bar{
+    display:flex;
+    width: 100%;
+    height: 26px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .stat-bar .seg{
+    height: 100%;
+    width: 0%;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  .seg-saker{ background: var(--green); }
+  .seg-ganska{ background: var(--amber); }
+  .seg-osaker{ background: var(--red); }
+  .seg-ej{ background: var(--border-strong); }
+
+  .stat-legend{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .stat-legend .item{
+    display:flex;
+    align-items:center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .stat-legend .item strong{
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 15px;
+  }
+  .stat-legend .dot{
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .dot-saker{ background: var(--green); }
+  .dot-ganska{ background: var(--amber); }
+  .dot-osaker{ background: var(--red); }
+  .dot-ej{ background: var(--border-strong); }
+
+  /* ---------- card stage ---------- */
+  .stage{
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .card-scene{
+    width: 100%;
+    max-width: 560px;
+    perspective: 1600px;
+  }
+
+  .card{
+    position: relative;
+    width: 100%;
+    height: 300px;
+    cursor: pointer;
+  }
+
+  .card-inner{
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform .55s cubic-bezier(.4,0.1,0.2,1);
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner{ transform: rotateY(180deg); }
+
+  .face{
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 36px;
+    box-shadow: var(--shadow);
+  }
+
+  .face-front{ background: linear-gradient(155deg, var(--surface), var(--panel) 75%); }
+  .face-back{
+    background: linear-gradient(155deg, var(--surface-2), var(--panel) 75%);
+    transform: rotateY(180deg);
+  }
+
+  .face .chip{
+    position: absolute;
+    top: 18px; left: 18px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 5px 11px;
+    border-radius: 100px;
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+
+  .face .kind{
+    position: absolute;
+    top: 20px; right: 22px;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .face p{
+    font-family: var(--font-display);
+    font-size: 20px;
+    line-height: 1.5;
+    margin: 0;
+    max-width: 440px;
+  }
+  .face-back p{ font-family: var(--font-body); font-size: 16px; font-weight: 400; }
+
+  .flip-hint{
+    position: absolute;
+    bottom: 18px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  /* ---------- rating ---------- */
+  .rate-heading{
+    text-align:center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 20px 0 10px;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  .stage.revealed .rate-heading{ opacity: 1; }
+
+  .rate-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  .rate-btn{
+    padding: 13px 8px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: all .15s ease;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .stage.revealed .rate-btn{ opacity: 1; pointer-events: auto; }
+
+  .rate-btn[data-status="osaker"]{ background: var(--red); }
+  .rate-btn[data-status="ganska"]{ background: var(--amber); color: #3A2F00; }
+  .rate-btn[data-status="saker"]{ background: var(--green); }
+
+  .rate-btn:hover{ filter: brightness(0.93); }
+  .rate-btn.marked{
+    border-color: rgba(0,0,0,0.35);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.55);
+    transform: translateY(-1px);
+  }
+
+  /* ---------- nav ---------- */
+  .nav-row{
+    display:flex;
+    align-items:center;
+    justify-content: center;
+    gap: 22px;
+    margin-top: 24px;
+  }
+  .nav-btn{
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .nav-btn:hover{ background: var(--surface-2); }
+  .nav-btn:disabled{ opacity: .3; cursor: default; }
+  .nav-counter{
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--text-muted);
+    min-width: 70px;
+    text-align:center;
+  }
+
+  .shuffle-row{
+    text-align:center;
+    margin-top: 14px;
+  }
+  .shuffle-btn{
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .shuffle-btn:hover{ color: var(--text); }
+
+  /* ---------- completion ---------- */
+  .completion{
+    display:none;
+    width: 100%;
+    max-width: 560px;
+    text-align:center;
+    background: linear-gradient(155deg, var(--surface), var(--panel) 75%);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 56px 30px;
+    box-shadow: var(--shadow);
+  }
+  .completion.show{ display:block; }
+  .completion h2{
+    font-family: var(--font-display);
+    font-size: 24px;
+    margin: 0 0 8px;
+  }
+  .completion p{
+    color: var(--text-muted);
+    font-size: 14px;
+    margin: 0 0 22px;
+  }
+  .completion .again-btn{
+    background: var(--green);
+    border: none;
+    color: #FFFFFF;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 26px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: transform .15s ease;
+  }
+  .completion .again-btn:hover{ transform: translateY(-1px); }
+
+  .empty-state{
+    text-align:center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 18px;
+  }
+
+  /* ---------- egen bekräftelseruta (ersätter window.confirm) ---------- */
+  .confirm-overlay{
+    display:none;
+    position: fixed;
+    inset: 0;
+    background: rgba(35,40,31,0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .confirm-overlay.show{ display:flex; }
+  .confirm-box{
+    background: #FFFFFF;
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 26px 26px 20px;
+    max-width: 340px;
+    width: 100%;
+    box-shadow: 0 24px 48px -16px rgba(0,0,0,0.35);
+    text-align: center;
+  }
+  .confirm-box p{
+    margin: 0 0 20px;
+    font-size: 14.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .confirm-actions{
+    display:flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .confirm-btn{
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 100px;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    transition: all .15s ease;
+  }
+  .confirm-cancel{ background: #FFFFFF; color: var(--text-muted); }
+  .confirm-cancel:hover{ color: var(--text); }
+  .confirm-ok{ background: var(--red); border-color: var(--red); color: #FFFFFF; }
+  .confirm-ok:hover{ filter: brightness(0.93); }
+
+  footer{
+    text-align:center;
+    margin-top: 46px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    opacity: .6;
+  }
+
+  @media (max-width: 560px){
+    h1{ font-size: 26px; }
+    .card{ height: 360px; }
+    .face{ padding: 24px 20px; }
+    .face p{ font-size: 18px; }
+    .stat-legend{ gap: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card-inner, .stat-bar .seg{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="intro-row">
+      <div>
+        <h1>Ljud och ljus</h1>
+        <p class="subtitle">Klicka på kortet för att se svaret, markera sedan hur säker du är.</p>
+      </div>
+      <button class="reset-btn" id="resetBtn">Rensa mina resultat</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="focus-row">
+    <span class="focus-label">Träna extra på:</span>
+    <button class="focus-chip" id="focusOsaker" data-status="osaker">Osäkra</button>
+    <button class="focus-chip" id="focusGanska" data-status="ganska">Ganska säkra</button>
+    <button class="focus-clear" id="focusClear">Rensa filter</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-bar-header">
+      <span><strong id="besvaradeCount">0</strong> av <strong id="totalCount">0</strong> kort besvarade</span>
+      <span id="pctLabel">0%</span>
+    </div>
+    <div class="stat-bar">
+      <div class="seg seg-saker" id="segSaker"></div>
+      <div class="seg seg-ganska" id="segGanska"></div>
+      <div class="seg seg-osaker" id="segOsaker"></div>
+      <div class="seg seg-ej" id="segEj"></div>
+    </div>
+    <div class="stat-legend">
+      <span class="item"><span class="dot dot-saker"></span>Säker: <strong id="cntSaker">0</strong></span>
+      <span class="item"><span class="dot dot-ganska"></span>Ganska säker: <strong id="cntGanska">0</strong></span>
+      <span class="item"><span class="dot dot-osaker"></span>Osäker: <strong id="cntOsaker">0</strong></span>
+      <span class="item"><span class="dot dot-ej"></span>Ej bedömda: <strong id="cntEj">0</strong></span>
+    </div>
+  </div>
+
+  <div class="stage">
+
+    <div class="card-scene">
+      <div class="card" id="card">
+        <div class="card-inner">
+          <div class="face face-front">
+            <span class="chip" id="chipFront">Kategori</span>
+            <span class="kind">FRÅGA</span>
+            <p id="questionText">—</p>
+            <span class="flip-hint">Tryck för att se svaret</span>
+          </div>
+          <div class="face face-back">
+            <span class="chip" id="chipBack">Kategori</span>
+            <span class="kind">SVAR</span>
+            <p id="answerText">—</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="rate-heading">Hur säker är du?</p>
+    <div class="rate-row">
+      <button class="rate-btn" data-status="saker">Säker</button>
+      <button class="rate-btn" data-status="ganska">Ganska säker</button>
+      <button class="rate-btn" data-status="osaker">Osäker</button>
+    </div>
+
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn">← Föregående</button>
+      <span class="nav-counter" id="cardCounter">Kort 1</span>
+      <button class="nav-btn" id="nextBtn">Nästa →</button>
+    </div>
+    <div class="shuffle-row">
+      <button class="shuffle-btn" id="shuffleBtn">Blanda korten</button>
+    </div>
+
+    <div class="completion" id="completion">
+      <h2>Bra jobbat!</h2>
+      <p id="completionText">Du har gått igenom alla korten.</p>
+      <button class="again-btn" id="againBtn">Börja om</button>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      Inga kort matchar det valda filtret ännu.<br>Prova en annan kategori eller rensa filtret.
+    </div>
+
+  </div>
+
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+      <p>Vill du rensa alla dina bedömningar? Det går inte att ångra.</p>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-cancel" id="confirmNo">Avbryt</button>
+        <button class="confirm-btn confirm-ok" id="confirmYes">Ja, rensa</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Tips: mellanslag vänder kortet, piltangenterna byter kort, siffrorna 1–3 bedömer.</footer>
+</div>
+
+<script>
+/* ============ INNEHÅLL ============ */
+const CATEGORIES = [
+ {
+  "id": "ljudets-egenskaper",
+  "name": "Ljudets egenskaper",
+  "color": "#5C6BC0",
+  "cards": [
+   [
+    "Hur uppstår ljud?",
+    "Ljud uppstår när något vibrerar, till exempel en gitarrsträng, stämband som vibrerar när vi pratar eller luftpelaren i en flöjt."
+   ],
+   [
+    "Vad är ljudvågor?",
+    "Vibrationer som sprids genom ett material. De består av förtätningar och förtunningar där partiklar pressas ihop och glesas ut."
+   ],
+   [
+    "Hur gör ljudvågor att vi kan uppfatta ljud?",
+    "När ljudvågorna når örat får de trumhinnan att vibrera."
+   ],
+   [
+    "Varför kan ljud inte spridas i rymden?",
+    "Ljud behöver ett material att färdas genom, eftersom partiklarna knuffar på varandra och för vibrationerna vidare. I rymden finns nästan inga partiklar."
+   ],
+   [
+    "Genom vilka material kan ljud färdas?",
+    "Genom gaser, vätskor och fasta ämnen."
+   ],
+   [
+    "Vad avgör hur snabbt ljud färdas i ett material?",
+    "Materialets egenskaper. Hastigheten är högre i material där partiklarna sitter tätare, så ljud går snabbare genom vatten och fasta material än genom luft."
+   ],
+   [
+    "Hur snabbt färdas ljud i luft?",
+    "Ungefär 340 meter per sekund."
+   ],
+   [
+    "Hur kan du uppskatta hur långt bort ett åskväder är?",
+    "Mät tiden mellan blixten och åskknallen. Ljudet är mycket långsammare än ljuset."
+   ],
+   [
+    "Åskknallen hörs 6 sekunder efter blixten. Hur långt bort är åskvädret ungefär?",
+    "avstånd = ljudets hastighet · tid = 340 m/s · 6 s = 2 040 m, alltså ungefär 2 km."
+   ],
+   [
+    "Varför blir ljudet svagare när ljudvågorna sprids åt alla håll?",
+    "Energin fördelas över ett större område."
+   ],
+   [
+    "Varför försvagas ljudet inte lika snabbt i rör och slangar?",
+    "Ljudvågorna hålls samman bättre."
+   ],
+   [
+    "Vad kan hända när ljudvågor träffar en yta?",
+    "De kan både reflekteras och överföras genom materialet."
+   ],
+   [
+    "Vad är ett eko?",
+    "En reflekterad ljudvåg, när ljudet studsar tillbaka från en yta."
+   ],
+   [
+    "Vad är efterklang?",
+    "När reflektioner kommer tätt efter varandra och blandas ihop."
+   ],
+   [
+    "Hur kan man förbättra akustiken i ett rum?",
+    "Med gardiner, mattor och möbler som absorberar en del av ljudet och minskar efterklangen."
+   ],
+   [
+    "Hur fungerar ett ekolod?",
+    "En ljudsignal skickas ner i vattnet och tiden det tar för ekot att komma tillbaka mäts. Då kan man beräkna avstånd, till exempel havsdjup eller var fiskstim finns."
+   ],
+   [
+    "Hur använder fladdermöss ljudreflektion?",
+    "De ekolokaliserar: skickar ut ljudsignaler och tolkar ekot som kommer tillbaka för att orientera sig och hitta byten i mörker."
+   ]
+  ]
+ },
+ {
+  "id": "ljudvagor",
+  "name": "Ljudvågor",
+  "color": "#1E88E5",
+  "cards": [
+   [
+    "Vad är ett oscilloskop och hur fungerar det?",
+    "Ett instrument för att undersöka ljudvågor. En mikrofon fångar upp ljudet och omvandlar det till elektriska signaler som visas som en våg på skärmen."
+   ],
+   [
+    "Vad kallas våglängd?",
+    "Avståndet mellan två vågtoppar eller två vågdalar."
+   ],
+   [
+    "Vad är frekvens?",
+    "Hur många vibrationer eller vågtoppar som bildas varje sekund."
+   ],
+   [
+    "Vilken enhet mäts frekvens i, och vad betyder 1 000 Hz?",
+    "Hertz (Hz). 1 000 Hz betyder att något vibrerar 1 000 gånger varje sekund."
+   ],
+   [
+    "Hur påverkar frekvensen tonhöjden?",
+    "Frekvensen avgör tonhöjden. Låg frekvens ger en mörk ton och hög frekvens ger en ljus ton."
+   ],
+   [
+    "Varför ger en låg frekvens en mörk ton?",
+    "Vibrationerna sker långsammare och vågtopparna ligger längre ifrån varandra."
+   ],
+   [
+    "Varför ger en hög frekvens en ljus ton?",
+    "Vibrationerna sker snabbare och vågtopparna kommer tätare."
+   ],
+   [
+    "Vad är ljudstyrka och vilken enhet används?",
+    "Hur starkt ett ljud upplevs. Ljudstyrka mäts i decibel (dB)."
+   ],
+   [
+    "Hur syns ett starkt respektive svagt ljud på ett oscilloskop?",
+    "Ett starkt ljud ger större utslag med högre vågtoppar. Ett svagt ljud ger mindre utslag med lägre vågtoppar."
+   ],
+   [
+    "Du slår hårdare på en gitarrsträng. Vad förändras och vad förändras inte?",
+    "Ljudet blir starkare, men tonhöjden förändras inte."
+   ],
+   [
+    "Vad är övertoner?",
+    "De extra frekvenser som finns med samtidigt i ljud från till exempel röster och instrument."
+   ],
+   [
+    "Varför låter olika instrument olika fast de spelar samma ton?",
+    "Övertonerna påverkar ljudets klangfärg. De gör också att vi kan känna igen olika personers röster."
+   ],
+   [
+    "Vad är resonans?",
+    "Att ett föremål börjar vibrera i samma takt som en annan vibration. Det kan förstärka ljudet eftersom mer luft sätts i rörelse."
+   ],
+   [
+    "Hur förstärker resonans ljudet från en akustisk gitarr?",
+    "Den vibrerande strängen får hela gitarrlådan att svänga. Utan resonans skulle strängen ensam ge ett mycket svagare ljud."
+   ]
+  ]
+ },
+ {
+  "id": "horseln",
+  "name": "Hörseln",
+  "color": "#00897B",
+  "cards": [
+   [
+    "Beskriv ljudets väg genom örat.",
+    "Ytterörat fångar upp ljudvågorna och leder dem till trumhinnan, som vibrerar. Vibrationerna förs genom mellanörat via hörselbenen till hörselsnäckan i innerörat."
+   ],
+   [
+    "Vilka tre hörselben finns i mellanörat?",
+    "Hammaren, städet och stigbygeln."
+   ],
+   [
+    "Vad händer i hörselsnäckan?",
+    "Hörselcellerna omvandlar vibrationerna till elektriska signaler som skickas genom hörselnerven till hjärnan. Hjärnan tolkar signalerna som ljud."
+   ],
+   [
+    "Vilka frekvenser kan människan normalt höra?",
+    "Mellan 20 Hz och 20 000 Hz."
+   ],
+   [
+    "Varför försämras hörseln när vi blir äldre?",
+    "Antalet hörselceller i innerörat minskar. Hörseln försämras särskilt för höga frekvenser."
+   ],
+   [
+    "Vad är ultraljud?",
+    "Ljud med frekvenser över 20 000 Hz. Människor kan inte höra det."
+   ],
+   [
+    "Hur används ultraljud?",
+    "I ekolod på båtar för att mäta djup och hitta föremål. I sjukvården för att undersöka foster, organ, hjärtat och blodkärl, och vid behandlingar, till exempel för att värma stela muskler och leder eller krossa njursten och gallsten."
+   ],
+   [
+    "Vilka djur använder ultraljud?",
+    "Fladdermöss, näbbmöss och valar. De skickar ut ultraljud och lyssnar på ekon för att hitta byten och orientera sig, även i mörker."
+   ],
+   [
+    "Vad är infraljud?",
+    "Ljud med frekvenser under 20 Hz. Människor kan inte höra det."
+   ],
+   [
+    "Hur kan starkt infraljud påverka oss?",
+    "Det kan orsaka obehag, till exempel illamående eller koncentrationssvårigheter."
+   ],
+   [
+    "Vad kan ge upphov till infraljud?",
+    "Till exempel vulkaner, kraftiga vindar, stora vågor och vissa ventilationssystem."
+   ],
+   [
+    "Vilka djur använder infraljud?",
+    "Elefanter och valar använder det för att kommunicera över långa avstånd."
+   ],
+   [
+    "Hur kan ljud skada hörseln?",
+    "Starka ljud eller långvarigt buller kan ge hörselnedsättning eller tinnitus."
+   ],
+   [
+    "Vad är tinnitus?",
+    "Att man upplever ett ihållande ljud i öronen trots att det inte finns någon yttre ljudkälla."
+   ],
+   [
+    "Hur kan man skydda hörseln?",
+    "Genom att använda hörselskydd vid höga ljudnivåer, till exempel på konserter eller i bullriga miljöer."
+   ]
+  ]
+ },
+ {
+  "id": "ljusets-egenskaper",
+  "name": "Ljusets egenskaper",
+  "color": "#EF6C00",
+  "cards": [
+   [
+    "Vad är en ljuskälla? Ge exempel.",
+    "Något som sänder ut eget ljus, till exempel solen, en lampa eller en surfplatta."
+   ],
+   [
+    "Varför ser vi de flesta föremål fast de inte är ljuskällor?",
+    "De reflekterar ljus från en ljuskälla, och det reflekterade ljuset når våra ögon."
+   ],
+   [
+    "Lyser månen själv?",
+    "Nej. Månen och planeterna reflekterar solens ljus."
+   ],
+   [
+    "Vilken sorts energi är ljus och hur bildas det?",
+    "Ljus är en form av energi som bildas när andra energiformer omvandlas, till exempel elektrisk energi i en lampa eller kärnenergi i solen."
+   ],
+   [
+    "Hur breder ljus ut sig i ett genomskinligt material?",
+    "Rakt fram."
+   ],
+   [
+    "Hur snabbt färdas ljus i vakuum?",
+    "Ungefär 300 000 km/s, den högsta hastighet som finns i universum."
+   ],
+   [
+    "Hur snabbt går ljuset i luft, vatten och glas?",
+    "I luft nästan lika snabbt som i vakuum. I vatten och glas går det något långsammare."
+   ],
+   [
+    "Hur lång tid tar det för solljuset att nå jorden och vad betyder det?",
+    "Ungefär åtta minuter. Vi ser solen som den såg ut för 8 minuter sedan."
+   ],
+   [
+    "Vad händer när ljusstrålar träffar ett föremål?",
+    "De kan reflekteras eller släppas igenom materialet."
+   ],
+   [
+    "Varför bildas skuggor?",
+    "Material som inte släpper igenom ljus bildar skuggor eftersom ljuset inte kan böja sig runt föremålet."
+   ],
+   [
+    "Varför blir ljuset svagare ju längre bort från en ljuskälla man kommer?",
+    "Ljuset försvinner inte, utan ljusstrålarna sprids över ett större område."
+   ],
+   [
+    "Varför ger solen starkare belysning än en ficklampa?",
+    "Solen skickar ut mycket mer ljus."
+   ],
+   [
+    "Vad är ljusstyrka och vilken enhet används?",
+    "Hur mycket ljus en ljuskälla sänder ut. Mäts i candela (cd)."
+   ],
+   [
+    "Vad är belysningsvärde och vilken enhet används?",
+    "Hur mycket ljus som träffar en viss yta. Mäts i lux (lx)."
+   ],
+   [
+    "Vad påverkar belysningsvärdet?",
+    "Både ljuskällans ljusstyrka och avståndet till ljuskällan."
+   ],
+   [
+    "Hur stort är belysningsvärdet vid bra arbetsbelysning?",
+    "Ungefär 500 lux."
+   ]
+  ]
+ },
+ {
+  "id": "ljusets-reflektion",
+  "name": "Ljusets reflektion",
+  "color": "#C2185B",
+  "cards": [
+   [
+    "Vad säger reflektionslagen?",
+    "Infallsvinkeln är alltid lika stor som reflektionsvinkeln."
+   ],
+   [
+    "Vad är infallsvinkeln och vad är normalen?",
+    "Infallsvinkeln är vinkeln mellan den infallande ljusstrålen och normalen. Normalen är en tänkt linje som är vinkelrät mot ytan."
+   ],
+   [
+    "Vilken vardaglig jämförelse passar med reflektionslagen?",
+    "En boll eller puck som studsar mot en vägg."
+   ],
+   [
+    "Vad är speglande reflektion?",
+    "När ytan är slät och parallella ljusstrålar fortfarande reflekteras parallellt. Då kan en tydlig bild bildas i en spegel."
+   ],
+   [
+    "Vad är diffus reflektion?",
+    "När ytan är ojämn eller skrovlig och ljuset reflekteras åt många olika håll. Därför kan vi se de flesta föremål från olika riktningar."
+   ],
+   [
+    "Hur ser bilden ut i en plan spegel?",
+    "Lika stor som föremålet, den ser ut att ligga lika långt bakom spegeln som föremålet finns framför den, och den är spegelvänd."
+   ],
+   [
+    "Hur är en modern spegel uppbyggd?",
+    "Av glas med ett tunt lager aluminium på baksidan som reflekterar ljuset."
+   ],
+   [
+    "Hur kan vi se en bild bakom spegeln?",
+    "Ögat uppfattar den reflekterade bilden som om ljusstrålarna kommer från en punkt bakom spegeln."
+   ],
+   [
+    "Hur fungerar en konkav spegel?",
+    "Den buktar inåt och samlar parallella ljusstrålar i en punkt som kallas brännpunkt eller fokus. Avståndet mellan spegeln och brännpunkten är brännvidden."
+   ],
+   [
+    "Var används konkava speglar?",
+    "I strålkastare, där ljuset samlas till ett kraftigt ljusknippe, och i sminkspeglar som ger en förstorad bild på nära håll. Parabolantenner samlar signaler på liknande sätt."
+   ],
+   [
+    "Hur fungerar en konvex spegel?",
+    "Den buktar utåt och sprider de reflekterade ljusstrålarna. Förlänger man strålarna bakom spegeln verkar de komma från brännpunkten."
+   ],
+   [
+    "Vilken bild ger en konvex spegel och var används den?",
+    "En förminskad bild men ett större synfält än en plan spegel. Den används som backspegel på fordon och som trafikspegel i korsningar."
+   ]
+  ]
+ },
+ {
+  "id": "ljusets-brytning",
+  "name": "Ljusets brytning",
+  "color": "#8E24AA",
+  "cards": [
+   [
+    "När bryts ljus och varför?",
+    "När det går från ett genomskinligt material till ett annat, till exempel mellan luft, glas eller vatten. Ljuset ändrar hastighet och därför riktning."
+   ],
+   [
+    "Varför ser ett sugrör i ett vattenglas avbrutet ut?",
+    "Ljuset bryts när det går mellan vatten och luft."
+   ],
+   [
+    "Varför kan vatten och snö förstärka solljuset?",
+    "Vid brytning reflekteras alltid en del av ljuset."
+   ],
+   [
+    "Vad är totalreflektion?",
+    "När ljus går från ett tätare till ett tunnare material och infallsvinkeln blir så stor att inget ljus lämnar materialet. Allt ljus reflekteras tillbaka."
+   ],
+   [
+    "Var används totalreflektion?",
+    "I optiska fibrer, där ljuset leds genom tunna glas- eller plastfibrer utan att läcka ut."
+   ],
+   [
+    "Hur används fiberoptik?",
+    "I sjukvården för att undersöka kroppens inre, till exempel magsäcken, genom en tunn slang. Även för att överföra data och kommunikationssignaler."
+   ],
+   [
+    "Varför används fiberoptik för dataöverföring?",
+    "Fibrerna är snabba, lätta och mindre känsliga för störningar än elektriska ledningar."
+   ],
+   [
+    "Vad är en lins?",
+    "En buktig skiva av genomskinligt material, till exempel glas eller plast, som bryter ljus."
+   ],
+   [
+    "Var används linser?",
+    "I glasögon och optiska apparater som kameror, mikroskop och kikare."
+   ],
+   [
+    "Vad är brännvidd för en lins?",
+    "Avståndet mellan linsens mittpunkt och brännpunkten."
+   ],
+   [
+    "Hur fungerar en konkav lins?",
+    "Den kallas spridningslins. Den sprider ljusstrålarna så att de verkar komma från brännpunkten och ger en förminskad, rättvänd bild."
+   ],
+   [
+    "Hur fungerar en konvex lins?",
+    "Den kallas samlingslins. Den samlar ljusstrålarna och kan ge en förstorad bild när föremålet är nära linsen."
+   ],
+   [
+    "Vad är ögats lins för sorts lins och vad gör den?",
+    "En konvex lins som bryter ljuset så att en upp- och nedvänd bild bildas på näthinnan. Den ändrar form så att vi kan se skarpt på både nära och långt håll."
+   ],
+   [
+    "Vad händer på näthinnan?",
+    "Synceller registrerar ljus och färger och skickar signaler genom synnerven till hjärnan, som tolkar bilden."
+   ],
+   [
+    "Vad gör pupillen?",
+    "Den reglerar hur mycket ljus som släpps in i ögat."
+   ],
+   [
+    "Vad är närsynthet och hur korrigeras det?",
+    "Bilden hamnar framför näthinnan. Det korrigeras med en konkav lins."
+   ],
+   [
+    "Vad är översynthet och hur korrigeras det?",
+    "Bilden hamnar bakom näthinnan. Det korrigeras med en konvex lins."
+   ],
+   [
+    "Vad är ålderssynthet?",
+    "Ögats lins blir stelare och kan inte ställa om lika bra till nära håll. Det korrigeras med en konvex lins, till exempel i läsglasögon."
+   ]
+  ]
+ },
+ {
+  "id": "farger",
+  "name": "Färger",
+  "color": "#43A047",
+  "cards": [
+   [
+    "Vad är ljus och vad är synligt ljus?",
+    "Ljus är en form av elektromagnetisk strålning. Synligt ljus är den del av det elektromagnetiska spektrumet som våra ögon kan uppfatta."
+   ],
+   [
+    "På vilka två sätt kan ljus beskrivas?",
+    "Som en vågrörelse med olika våglängd och frekvens, eller som små energipaket som kallas fotoner."
+   ],
+   [
+    "Vad avgör vilken färg vi uppfattar?",
+    "Ljusets våglängd."
+   ],
+   [
+    "Vilket ljus har längst och vilket har kortast våglängd?",
+    "Rött ljus har längst våglängd. Blått och violett ljus har kortare våglängd."
+   ],
+   [
+    "Vilket ljus har fotoner med mest energi, rött eller blått?",
+    "Blått och violett. Kortare våglängd betyder att varje foton innehåller mer energi."
+   ],
+   [
+    "Vad består vitt ljus av?",
+    "Många olika våglängder inom det synliga området."
+   ],
+   [
+    "Vad händer när vitt ljus passerar genom ett prisma?",
+    "Ljuset bryts olika mycket beroende på våglängd och delas upp i ett spektrum med regnbågens färger."
+   ],
+   [
+    "Hur bildas en regnbåge?",
+    "På liknande sätt som i ett prisma, när solljus bryts och reflekteras i vattendroppar i luften."
+   ],
+   [
+    "Varför ser ett föremål rött ut?",
+    "Det absorberar många delar av ljuset men reflekterar framför allt rött ljus, som når våra ögon."
+   ],
+   [
+    "Hur påverkar ytan ljuset för ett vitt och ett svart föremål?",
+    "Ett vitt föremål reflekterar nästan alla färger. Ett svart föremål absorberar nästan allt synligt ljus."
+   ],
+   [
+    "Varför är färg inte bara en egenskap hos själva föremålet?",
+    "Den beror också på vilket ljus som träffar föremålet och hur ögat och hjärnan tolkar det reflekterade ljuset."
+   ],
+   [
+    "Varför syns inga färger i mörker?",
+    "Det finns nästan inget ljus som kan nå våra ögon."
+   ],
+   [
+    "Hur skapar bildskärmar färger?",
+    "Genom att blanda rött, grönt och blått ljus från små punkter som kallas pixlar. Ögonen uppfattar blandningen som många olika färger."
+   ],
+   [
+    "Vad kännetecknar laserljus?",
+    "Ljusvågorna har samma våglängd och rör sig i samma riktning och takt. Ljuset blir mycket riktat och kan koncentrera mycket energi på ett litet område."
+   ],
+   [
+    "Var används laser?",
+    "I kommunikation, mätinstrument, CD- och DVD-spelare och inom sjukvården."
+   ],
+   [
+    "Hur kan laser användas vid behandlingar?",
+    "Ljusenergin kan användas för att värma eller ta bort vävnad med hög precision."
+   ]
+  ]
+ }
+];
+
+/* ============ STATE ============ */
+const STORAGE_KEY = "ljud_ljus_flashcards_v1";
+
+let deck = [];
+let activeCategory = "all";
+let statusFilter = new Set();
+let order = [];
+let pos = 0;
+let flipped = false;
+let ratings = {};
+let completed = false;
+
+function buildDeck(){
+  CATEGORIES.forEach(cat=>{
+    cat.cards.forEach((pair, i)=>{
+      deck.push({
+        id: cat.id + "__" + i,
+        catId: cat.id,
+        catName: cat.name + (pair[2] ? " · " + pair[2] : ""),
+        color: cat.color,
+        q: pair[0],
+        a: pair[1]
+      });
+    });
+  });
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ ratings = JSON.parse(raw) || {}; }
+  }catch(e){ ratings = {}; }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(ratings)); }catch(e){}
+}
+
+function currentFilteredDeck(){
+  let list = activeCategory === "all" ? deck : deck.filter(c => c.catId === activeCategory);
+  if(statusFilter.size > 0){
+    list = list.filter(c => statusFilter.has(ratings[c.id]));
+  }
+  return list;
+}
+
+// Kort du är osäker på ska dyka upp oftare, ganska säkra kort lite oftare,
+// och obesvarade kort ska också få god plats. Detta blandar även
+// kategorierna med varandra (interleaving) istället för att köra dem i block.
+function ratingWeight(status){
+  if(status === "osaker") return 4;
+  if(status === "ganska") return 2;
+  if(status === "saker") return 1;
+  return 3; // obesvarat kort
+}
+
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildOrder(filteredList){
+  // Om man redan siktar in sig på t.ex. bara osäkra kort är alla vikter lika
+  // och det räcker att blanda korten en gång var.
+  if(statusFilter.size > 0){
+    return shuffleArray(filteredList.map((_, i) => i));
+  }
+  const pool = [];
+  filteredList.forEach((c, i) => {
+    const weight = ratingWeight(ratings[c.id]);
+    for(let k = 0; k < weight; k++) pool.push(i);
+  });
+  return shuffleArray(pool);
+}
+
+function setOrderFresh(){
+  order = buildOrder(currentFilteredDeck());
+  pos = 0;
+  completed = false;
+}
+
+function shuffleOrder(){
+  order = buildOrder(currentFilteredDeck());
+  pos = 0;
+  flipped = false;
+  completed = false;
+  render();
+}
+
+/* ============ RENDER ============ */
+const tabsEl = document.getElementById("tabs");
+const cardEl = document.getElementById("card");
+const qEl = document.getElementById("questionText");
+const aEl = document.getElementById("answerText");
+const chipFront = document.getElementById("chipFront");
+const chipBack = document.getElementById("chipBack");
+const counterEl = document.getElementById("cardCounter");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const completionEl = document.getElementById("completion");
+const completionText = document.getElementById("completionText");
+const stageCard = document.querySelector(".card-scene");
+const stageEl = document.querySelector(".stage");
+const rateHeading = document.querySelector(".rate-heading");
+const rateRow = document.querySelector(".rate-row");
+const navRow = document.querySelector(".nav-row");
+const shuffleRow = document.querySelector(".shuffle-row");
+const emptyStateEl = document.getElementById("emptyState");
+const focusOsaker = document.getElementById("focusOsaker");
+const focusGanska = document.getElementById("focusGanska");
+const focusClear = document.getElementById("focusClear");
+
+function renderTabs(){
+  const totalAll = deck.length;
+  let html = `<button class="tab ${activeCategory==='all'?'active':''}" data-cat="all" style="--tab-color:#78786E">
+    <span class="swatch"></span>Alla kort <span class="count">${totalAll}</span>
+  </button>`;
+  CATEGORIES.forEach(cat=>{
+    const n = cat.cards.length;
+    html += `<button class="tab ${activeCategory===cat.id?'active':''}" data-cat="${cat.id}" style="--tab-color:${cat.color}">
+      <span class="swatch"></span>${cat.name} <span class="count">${n}</span>
+    </button>`;
+  });
+  tabsEl.innerHTML = html;
+  tabsEl.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      activeCategory = btn.dataset.cat;
+      setOrderFresh();
+      flipped = false;
+      renderTabs();
+      render();
+    });
+  });
+}
+
+function render(){
+  const filtered = currentFilteredDeck();
+
+  if(completed){
+    stageCard.style.display = "none";
+    rateHeading.style.display = "none";
+    rateRow.style.display = "none";
+    navRow.style.display = "none";
+    shuffleRow.style.display = "none";
+    emptyStateEl.style.display = "none";
+    stageEl.classList.remove("revealed");
+    completionEl.classList.add("show");
+    completionText.textContent = `Du har gått igenom alla ${filtered.length} kort i ${activeCategory === "all" ? "hela materialet" : "den här kategorin"}.`;
+    updateStats();
+    return;
+  }
+
+  stageCard.style.display = "";
+  rateHeading.style.display = "";
+  rateRow.style.display = "";
+  navRow.style.display = "";
+  shuffleRow.style.display = "";
+  emptyStateEl.style.display = "none";
+  completionEl.classList.remove("show");
+
+  if(filtered.length === 0){
+    stageCard.style.display = "none";
+    rateHeading.style.display = "none";
+    rateRow.style.display = "none";
+    navRow.style.display = "none";
+    shuffleRow.style.display = "none";
+    emptyStateEl.style.display = "block";
+    updateStats();
+    return;
+  }
+
+  const idx = order[pos];
+  const c = filtered[idx];
+
+  qEl.textContent = c.q;
+  aEl.textContent = c.a;
+  chipFront.textContent = c.catName;
+  chipBack.textContent = c.catName;
+  chipFront.style.background = c.color;
+  chipBack.style.background = c.color;
+
+  counterEl.textContent = `Kort ${pos+1}`;
+  cardEl.classList.toggle("flipped", flipped);
+  stageEl.classList.toggle("revealed", flipped);
+
+  prevBtn.disabled = pos === 0;
+
+  const status = ratings[c.id];
+  document.querySelectorAll(".rate-btn").forEach(btn=>{
+    btn.classList.toggle("marked", btn.dataset.status === status);
+  });
+
+  updateStats();
+}
+
+function updateStats(){
+  const filtered = currentFilteredDeck();
+  let saker=0, ganska=0, osaker=0, besvarade=0;
+  filtered.forEach(c=>{
+    const s = ratings[c.id];
+    if(s === "saker"){ saker++; besvarade++; }
+    else if(s === "ganska"){ ganska++; besvarade++; }
+    else if(s === "osaker"){ osaker++; besvarade++; }
+  });
+  const total = filtered.length;
+  const ej = total - besvarade;
+  const pct = total ? Math.round((besvarade/total)*100) : 0;
+
+  document.getElementById("cntSaker").textContent = saker;
+  document.getElementById("cntGanska").textContent = ganska;
+  document.getElementById("cntOsaker").textContent = osaker;
+  document.getElementById("cntEj").textContent = ej;
+  document.getElementById("besvaradeCount").textContent = besvarade;
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("pctLabel").textContent = pct + "%";
+
+  const pctOf = n => total ? (n/total*100) : 0;
+  document.getElementById("segSaker").style.width = pctOf(saker) + "%";
+  document.getElementById("segGanska").style.width = pctOf(ganska) + "%";
+  document.getElementById("segOsaker").style.width = pctOf(osaker) + "%";
+  document.getElementById("segEj").style.width = pctOf(ej) + "%";
+}
+
+/* ============ INTERAKTION ============ */
+function flipCard(){
+  if(completed) return;
+  flipped = !flipped;
+  cardEl.classList.toggle("flipped", flipped);
+  stageEl.classList.toggle("revealed", flipped);
+}
+
+function goNext(){
+  const filtered = currentFilteredDeck();
+  if(filtered.length === 0) return;
+  if(pos === order.length - 1){
+    completed = true;
+    render();
+    return;
+  }
+  pos++;
+  flipped = false;
+  render();
+}
+function goPrev(){
+  if(pos === 0) return;
+  pos--;
+  flipped = false;
+  render();
+}
+
+function rate(status){
+  if(!flipped || completed) return;
+  const filtered = currentFilteredDeck();
+  const idx = order[pos];
+  const c = filtered[idx];
+  ratings[c.id] = status;
+  saveState();
+  render();
+  setTimeout(goNext, 350);
+}
+
+function beginAgain(){
+  pos = 0;
+  flipped = false;
+  completed = false;
+  render();
+}
+
+cardEl.addEventListener("click", flipCard);
+prevBtn.addEventListener("click", goPrev);
+nextBtn.addEventListener("click", goNext);
+document.getElementById("shuffleBtn").addEventListener("click", shuffleOrder);
+document.getElementById("againBtn").addEventListener("click", beginAgain);
+
+function toggleStatusFilter(status){
+  if(statusFilter.has(status)){ statusFilter.delete(status); }
+  else{ statusFilter.add(status); }
+  focusOsaker.classList.toggle("active", statusFilter.has("osaker"));
+  focusGanska.classList.toggle("active", statusFilter.has("ganska"));
+  focusClear.classList.toggle("show", statusFilter.size > 0);
+  setOrderFresh();
+  flipped = false;
+  render();
+}
+focusOsaker.addEventListener("click", ()=> toggleStatusFilter("osaker"));
+focusGanska.addEventListener("click", ()=> toggleStatusFilter("ganska"));
+focusClear.addEventListener("click", ()=>{
+  statusFilter.clear();
+  focusOsaker.classList.remove("active");
+  focusGanska.classList.remove("active");
+  focusClear.classList.remove("show");
+  setOrderFresh();
+  flipped = false;
+  render();
+});
+document.querySelectorAll(".rate-btn").forEach(btn=>{
+  btn.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    rate(btn.dataset.status);
+  });
+});
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  document.getElementById("confirmOverlay").classList.add("show");
+});
+document.getElementById("confirmNo").addEventListener("click", ()=>{
+  document.getElementById("confirmOverlay").classList.remove("show");
+});
+document.getElementById("confirmOverlay").addEventListener("click", (e)=>{
+  if(e.target.id === "confirmOverlay"){ e.target.classList.remove("show"); }
+});
+document.getElementById("confirmYes").addEventListener("click", ()=>{
+  document.getElementById("confirmOverlay").classList.remove("show");
+  ratings = {};
+  saveState();
+  statusFilter.clear();
+  focusOsaker.classList.remove("active");
+  focusGanska.classList.remove("active");
+  focusClear.classList.remove("show");
+  completed = false;
+  flipped = false;
+  pos = 0;
+  setOrderFresh();
+  render();
+});
+
+document.addEventListener("keydown", (e)=>{
+  if(completed) return;
+  if(e.code === "Space"){ e.preventDefault(); flipCard(); }
+  else if(e.code === "ArrowRight"){ goNext(); }
+  else if(e.code === "ArrowLeft"){ goPrev(); }
+  else if(e.key === "1"){ rate("saker"); }
+  else if(e.key === "2"){ rate("ganska"); }
+  else if(e.key === "3"){ rate("osaker"); }
+});
+
+/* ============ START ============ */
+buildDeck();
+loadState();
+setOrderFresh();
+renderTabs();
+render();
+</script>
+
+</body>
+</html>
