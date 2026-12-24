@@ -399,7 +399,7 @@
     font-family: var(--font-display);
     font-size: 15px;
     color: var(--text-muted);
-    min-width: 70px;
+    min-width: 110px;
     text-align:center;
   }
 
@@ -1167,16 +1167,6 @@ function currentFilteredDeck(){
   return list;
 }
 
-// Kort du är osäker på ska dyka upp oftare, ganska säkra kort lite oftare,
-// och obesvarade kort ska också få god plats. Detta blandar även
-// kategorierna med varandra (interleaving) istället för att köra dem i block.
-function ratingWeight(status){
-  if(status === "osaker") return 4;
-  if(status === "ganska") return 2;
-  if(status === "saker") return 1;
-  return 3; // obesvarat kort
-}
-
 function shuffleArray(arr){
   const a = arr.slice();
   for(let i = a.length - 1; i > 0; i--){
@@ -1187,17 +1177,8 @@ function shuffleArray(arr){
 }
 
 function buildOrder(filteredList){
-  // Om man redan siktar in sig på t.ex. bara osäkra kort är alla vikter lika
-  // och det räcker att blanda korten en gång var.
-  if(statusFilter.size > 0){
-    return shuffleArray(filteredList.map((_, i) => i));
-  }
-  const pool = [];
-  filteredList.forEach((c, i) => {
-    const weight = ratingWeight(ratings[c.id]);
-    for(let k = 0; k < weight; k++) pool.push(i);
-  });
-  return shuffleArray(pool);
+  // Varje kort kommer med exakt en gång per omgång, i slumpad ordning.
+  return shuffleArray(filteredList.map((_, i) => i));
 }
 
 function setOrderFresh(){
@@ -1306,7 +1287,7 @@ function render(){
   chipFront.style.background = c.color;
   chipBack.style.background = c.color;
 
-  counterEl.textContent = `Kort ${pos+1}`;
+  counterEl.textContent = `Kort ${pos+1} av ${order.length}`;
   cardEl.classList.toggle("flipped", flipped);
   stageEl.classList.toggle("revealed", flipped);
 
