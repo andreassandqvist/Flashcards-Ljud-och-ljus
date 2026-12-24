@@ -1178,16 +1178,18 @@ function shuffleArray(arr){
 
 function buildOrder(filteredList){
   // Varje kort kommer med exakt en gång per omgång, i slumpad ordning.
-  return shuffleArray(filteredList.map((_, i) => i));
+  return shuffleArray(filteredList);
 }
 
 function setOrderFresh(){
+  cancelAdvance();
   order = buildOrder(currentFilteredDeck());
   pos = 0;
   completed = false;
 }
 
 function shuffleOrder(){
+  cancelAdvance();
   order = buildOrder(currentFilteredDeck());
   pos = 0;
   flipped = false;
@@ -1242,7 +1244,7 @@ function renderTabs(){
 }
 
 function render(){
-  const filtered = currentFilteredDeck();
+  const filtered = order;
 
   if(completed){
     stageCard.style.display = "none";
@@ -1277,8 +1279,7 @@ function render(){
     return;
   }
 
-  const idx = order[pos];
-  const c = filtered[idx];
+  const c = order[pos];
 
   qEl.textContent = c.q;
   aEl.textContent = c.a;
@@ -1302,7 +1303,7 @@ function render(){
 }
 
 function updateStats(){
-  const filtered = currentFilteredDeck();
+  const filtered = order;
   let saker=0, ganska=0, osaker=0, besvarade=0;
   filtered.forEach(c=>{
     const s = ratings[c.id];
@@ -1337,9 +1338,12 @@ function flipCard(){
   stageEl.classList.toggle("revealed", flipped);
 }
 
+let advanceTimer = null;
+function cancelAdvance(){ if(advanceTimer){ clearTimeout(advanceTimer); advanceTimer = null; } }
+
 function goNext(){
-  const filtered = currentFilteredDeck();
-  if(filtered.length === 0) return;
+  cancelAdvance();
+  if(order.length === 0) return;
   if(pos === order.length - 1){
     completed = true;
     render();
@@ -1350,6 +1354,7 @@ function goNext(){
   render();
 }
 function goPrev(){
+  cancelAdvance();
   if(pos === 0) return;
   pos--;
   flipped = false;
@@ -1357,17 +1362,16 @@ function goPrev(){
 }
 
 function rate(status){
-  if(!flipped || completed) return;
-  const filtered = currentFilteredDeck();
-  const idx = order[pos];
-  const c = filtered[idx];
+  if(!flipped || completed || advanceTimer) return;
+  const c = order[pos];
   ratings[c.id] = status;
   saveState();
   render();
-  setTimeout(goNext, 350);
+  advanceTimer = setTimeout(goNext, 350);
 }
 
 function beginAgain(){
+  cancelAdvance();
   pos = 0;
   flipped = false;
   completed = false;
